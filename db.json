@@ -1,0 +1,51 @@
+{
+  "users": [
+    {
+      "id": "94d695a2-7196-497f-83f3-dedee04c4016",
+      "name": "Ayush Saini",
+      "email": "ayushsaini@gmail.com",
+      "password": "d47c242b63be32fffa795d86d9b65b5b81d97d6ce92903313a1913caa3ed2783",
+      "balance": 3500,
+      "minBalance": 5000,
+      "currency": "₹",
+      "createdAt": "2026-04-28T09:31:43.777Z"
+    }
+  ],
+  "expenses": [
+    {
+      "id": "8889c6eb-d7fb-4311-9950-458dbde253e2",
+      "userId": "94d695a2-7196-497f-83f3-dedee04c4016",
+      "amount": 8000,
+      "category": "Freelance",
+      "description": "Freelance Web Project",
+      "type": "income",
+      "date": "2026-04-28T09:38:27.258Z"
+    },
+    {
+      "id": "e04a7742-952f-47e1-94d0-3a961ec4e681",
+      "userId": "94d695a2-7196-497f-83f3-dedee04c4016",
+      "amount": 1500,
+      "category": "Food",
+      "description": "Weekend Groceries",
+      "type": "expense",
+      "date": "2026-04-28T09:38:57.084Z"
+    },
+    {
+      "id": "82ac8400-170f-4a61-ab1e-e1e425a3922c",
+      "userId": "94d695a2-7196-497f-83f3-dedee04c4016",
+      "amount": 28000,
+      "category": "Education",
+      "description": "Laptop Repair",
+      "type": "expense",
+      "date": "2026-04-28T09:39:36.137Z"
+    }
+  ],
+  "goals": [],
+  "sessions": [
+    {
+      "token": "0345af9a-44b0-4314-a50e-25254a56f0de",
+      "userId": "94d695a2-7196-497f-83f3-dedee04c4016"
+    }
+  ],
+  "splitGroups": []
+}

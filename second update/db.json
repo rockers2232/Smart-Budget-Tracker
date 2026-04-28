@@ -1,0 +1,88 @@
+{
+  "users": [
+    {
+      "id": "b13199fa-2aca-4593-8093-abc9e40ae315",
+      "name": "Ayush Saini",
+      "email": "ayushsaini@gmail.com",
+      "password": "d47c242b63be32fffa795d86d9b65b5b81d97d6ce92903313a1913caa3ed2783",
+      "balance": 0,
+      "minBalance": 1000,
+      "currency": "₹",
+      "createdAt": "2026-04-11T08:05:52.973Z"
+    }
+  ],
+  "expenses": [
+    {
+      "id": "8b24642e-b0b6-4a59-876e-1d17825a437c",
+      "userId": "b13199fa-2aca-4593-8093-abc9e40ae315",
+      "amount": 5000,
+      "category": "Shopping",
+      "description": "cloth",
+      "type": "expense",
+      "date": "2026-04-11T08:06:18.701Z"
+    },
+    {
+      "id": "7cc1d5f5-6fd0-47c7-8ac0-c362ba02e858",
+      "userId": "b13199fa-2aca-4593-8093-abc9e40ae315",
+      "amount": 95000,
+      "category": "Other",
+      "description": "kuch bhi",
+      "type": "expense",
+      "date": "2026-04-11T08:10:11.650Z"
+    }
+  ],
+  "goals": [],
+  "sessions": [
+    {
+      "token": "d05a1746-c849-49a6-ae51-26eb81f2c078",
+      "userId": "b13199fa-2aca-4593-8093-abc9e40ae315"
+    },
+    {
+      "token": "4b9ac4a6-8002-49c2-adbc-a2d2bc7e5ea7",
+      "userId": "b13199fa-2aca-4593-8093-abc9e40ae315"
+    }
+  ],
+  "splitGroups": [
+    {
+      "id": "e709b097-21e3-4c1a-bac8-0c2ea27dbeba",
+      "name": "Kutte",
+      "createdBy": "b13199fa-2aca-4593-8093-abc9e40ae315",
+      "createdAt": "2026-04-28T06:08:08.049Z",
+      "members": [
+        {
+          "id": "b13199fa-2aca-4593-8093-abc9e40ae315",
+          "name": "Ayush Saini",
+          "userId": "b13199fa-2aca-4593-8093-abc9e40ae315",
+          "isRegistered": true
+        },
+        {
+          "id": "b8708357-c464-41ac-9859-abccf3cc8cdb",
+          "name": "Ayush",
+          "userId": null,
+          "isRegistered": false
+        },
+        {
+          "id": "1d611f25-e4e5-4fda-9fea-51ed3ef1f859",
+          "name": "madhav",
+          "userId": null,
+          "isRegistered": false
+        }
+      ],
+      "expenses": [
+        {
+          "id": "d7e7e177-451b-4dbb-805d-796601565915",
+          "description": "electricity",
+          "amount": 600,
+          "paidByMemberId": "b13199fa-2aca-4593-8093-abc9e40ae315",
+          "splitAmong": [
+            "b13199fa-2aca-4593-8093-abc9e40ae315",
+            "b8708357-c464-41ac-9859-abccf3cc8cdb",
+            "1d611f25-e4e5-4fda-9fea-51ed3ef1f859"
+          ],
+          "date": "2026-04-28T06:08:33.426Z",
+          "addedByUserId": "b13199fa-2aca-4593-8093-abc9e40ae315"
+        }
+      ]
+    }
+  ]
+}

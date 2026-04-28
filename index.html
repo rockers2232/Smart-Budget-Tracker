@@ -1,0 +1,1110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BudgetIQ — Smart Budget Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#080810;--surface:#0f0f1a;--surface2:#14141f;
+  --border:rgba(255,255,255,0.07);
+  --accent:#7c3aed;--accent2:#06d6a0;--accent3:#f72585;--warn:#fb8500;
+  --text:#f0f0fa;--muted:#6b7280;--radius:16px;
+  --shadow:0 4px 32px rgba(0,0,0,0.6);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+.bg-blobs{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+.blob{position:absolute;border-radius:50%;filter:blur(80px);opacity:0.3;animation:bf 12s ease-in-out infinite alternate;}
+.blob1{width:500px;height:500px;background:#7c3aed;top:-150px;left:-150px;}
+.blob2{width:400px;height:400px;background:#06d6a0;bottom:-100px;right:-100px;animation-delay:3s;}
+.blob3{width:300px;height:300px;background:#f72585;top:40%;left:40%;animation-delay:6s;}
+@keyframes bf{0%{transform:translate(0,0) scale(1);}100%{transform:translate(30px,20px) scale(1.08);}}
+
+#authWrapper{position:relative;z-index:10;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;}
+.auth-card{background:rgba(15,15,26,0.88);backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,0.1);border-radius:24px;padding:40px;width:100%;max-width:440px;box-shadow:0 24px 64px rgba(0,0,0,0.7);animation:aslide .4s cubic-bezier(.34,1.56,.64,1);}
+@keyframes aslide{from{opacity:0;transform:translateY(28px) scale(.96);}to{opacity:1;transform:none;}}
+.auth-logo-mark{font-family:'Syne',sans-serif;font-size:30px;font-weight:800;background:linear-gradient(135deg,#a78bfa,#06d6a0);-webkit-background-clip:text;-webkit-text-fill-color:transparent;text-align:center;}
+.auth-logo-sub{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;text-align:center;margin-bottom:28px;}
+.auth-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:700;margin-bottom:4px;}
+.auth-sub{color:var(--muted);font-size:13px;margin-bottom:24px;}
+.auth-alert{padding:11px 14px;border-radius:10px;font-size:13px;margin-bottom:14px;}
+.auth-alert.error{background:rgba(247,37,133,0.12);border:1px solid rgba(247,37,133,0.35);color:#fb7185;}
+.auth-alert.success{background:rgba(6,214,160,0.12);border:1px solid rgba(6,214,160,0.35);color:#34d399;}
+.auth-switch{text-align:center;margin-top:18px;font-size:13px;color:var(--muted);}
+.auth-switch a{color:#a78bfa;cursor:pointer;font-weight:500;}
+.auth-switch a:hover{text-decoration:underline;}
+
+.fg{margin-bottom:15px;}
+.fg-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+label{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px;}
+input,select,textarea{width:100%;background:rgba(255,255,255,0.04);border:1px solid var(--border);border-radius:11px;padding:11px 14px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;transition:border-color .2s,box-shadow .2s;}
+input:focus,select:focus,textarea:focus{border-color:rgba(124,58,237,0.6);box-shadow:0 0 0 3px rgba(124,58,237,0.1);}
+select option{background:#1a1a2e;}
+input[disabled],select[disabled]{opacity:.45;cursor:not-allowed;}
+.input-hint{font-size:11px;color:var(--muted);margin-top:4px;}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:12px 22px;border-radius:11px;border:none;cursor:pointer;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;transition:all .2s;}
+.btn-primary{background:linear-gradient(135deg,#7c3aed,#9333ea);color:#fff;box-shadow:0 4px 18px rgba(124,58,237,.4);}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 26px rgba(124,58,237,.5);}
+.btn-primary:active{transform:none;}
+.btn-full{width:100%;}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--muted);}
+.btn-outline:hover{border-color:rgba(255,255,255,.2);color:var(--text);}
+.btn-sm{padding:7px 14px;font-size:12px;border-radius:9px;}
+.btn-danger{background:rgba(247,37,133,.15);border:1px solid rgba(247,37,133,.3);color:#fb7185;}
+.btn-danger:hover{background:rgba(247,37,133,.25);}
+.btn-green{background:rgba(6,214,160,.15);border:1px solid rgba(6,214,160,.3);color:#34d399;}
+.btn-green:hover{background:rgba(6,214,160,.25);}
+
+#appWrapper{display:none;position:relative;z-index:10;}
+.sidebar{width:240px;background:rgba(15,15,26,.96);backdrop-filter:blur(12px);border-right:1px solid var(--border);display:flex;flex-direction:column;padding:24px 0;position:fixed;top:0;left:0;height:100vh;z-index:100;}
+.logo{padding:0 22px 22px;border-bottom:1px solid var(--border);}
+.logo-mark{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;background:linear-gradient(135deg,#a78bfa,#06d6a0);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.logo-sub{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-top:2px;}
+.nav{padding:16px 10px;flex:1;overflow-y:auto;}
+.nav-item{display:flex;align-items:center;gap:11px;padding:10px 13px;border-radius:11px;cursor:pointer;color:var(--muted);font-size:13px;font-weight:500;margin-bottom:3px;transition:all .2s;border:1px solid transparent;}
+.nav-item:hover{background:rgba(255,255,255,.05);color:var(--text);}
+.nav-item.active{background:rgba(124,58,237,.15);color:#c4b5fd;border-color:rgba(124,58,237,.3);}
+.nav-item svg{width:17px;height:17px;flex-shrink:0;}
+.nav-section-label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px;padding:12px 13px 4px;}
+.sidebar-footer{padding:14px;border-top:1px solid var(--border);}
+.user-chip{display:flex;align-items:center;gap:9px;padding:9px;border-radius:11px;background:rgba(255,255,255,.04);margin-bottom:8px;}
+.avatar{width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#f72585);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:700;font-size:12px;flex-shrink:0;}
+.user-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:120px;}
+.user-balance{font-size:11px;color:var(--accent2);}
+
+.main{margin-left:240px;min-height:100vh;display:flex;flex-direction:column;}
+
+#alertBanner{display:none;background:linear-gradient(135deg,rgba(251,133,0,.15),rgba(247,37,133,.1));border-bottom:1px solid rgba(251,133,0,.4);padding:11px 36px;font-size:13px;font-weight:500;color:#fed7aa;position:sticky;top:0;z-index:90;align-items:center;gap:10px;}
+#alertBanner.visible{display:flex;}
+.banner-icon{font-size:17px;flex-shrink:0;animation:pulse 1.6s ease-in-out infinite;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:.45;}}
+.banner-text{flex:1;}
+.banner-deficit{font-weight:700;color:#fb923c;}
+.banner-close{background:transparent;border:none;color:rgba(255,255,255,.35);cursor:pointer;font-size:17px;padding:2px 4px;transition:color .2s;}
+.banner-close:hover{color:#fff;}
+
+.content{padding:32px 38px;flex:1;}
+.page{display:none;animation:fadeUp .32s ease;}
+.page.active{display:block;}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px);}to{opacity:1;transform:none;}}
+
+.ph{margin-bottom:28px;display:flex;align-items:flex-start;justify-content:space-between;}
+.pt{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;letter-spacing:-.5px;}
+.ps{color:var(--muted);margin-top:3px;font-size:13px;}
+
+.card{background:rgba(15,15,26,.82);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:var(--radius);padding:22px;box-shadow:var(--shadow);}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:15px;margin-bottom:22px;}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:22px;}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:22px;}
+.sc{background:rgba(15,15,26,.82);border:1px solid var(--border);border-radius:var(--radius);padding:18px;position:relative;overflow:hidden;transition:transform .2s,border-color .2s;}
+.sc:hover{transform:translateY(-3px);border-color:rgba(255,255,255,.13);}
+.sc::before{content:'';position:absolute;top:0;right:0;width:70px;height:70px;border-radius:50%;background:var(--glow,rgba(124,58,237,.15));transform:translate(18px,-18px);}
+.sl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px;margin-bottom:7px;}
+.sv{font-family:'Syne',sans-serif;font-size:23px;font-weight:800;letter-spacing:-1px;}
+.sc2{font-size:11px;margin-top:5px;}
+.pos{color:var(--accent2);} .neg{color:var(--accent3);} .warn-txt{color:var(--warn);}
+
+.balance-card{background:linear-gradient(135deg,#130a2a 0%,#0b1c2a 100%);border:1px solid rgba(124,58,237,.35);border-radius:20px;padding:26px;margin-bottom:22px;position:relative;overflow:hidden;}
+.balance-card::before{content:'';position:absolute;top:-60%;right:-10%;width:320px;height:320px;border-radius:50%;background:radial-gradient(circle,rgba(124,58,237,.22),transparent 70%);pointer-events:none;}
+.balance-card::after{content:'';position:absolute;bottom:-40%;left:35%;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(6,214,160,.1),transparent 70%);pointer-events:none;}
+.balance-lbl{font-size:11px;color:rgba(255,255,255,.4);text-transform:uppercase;letter-spacing:2px;}
+.balance-amt{font-family:'Syne',sans-serif;font-size:44px;font-weight:800;letter-spacing:-2px;margin:7px 0 3px;background:linear-gradient(135deg,#e9d5ff,#ffffff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;transition:all .5s;}
+.balance-amt.danger{background:linear-gradient(135deg,#f87171,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.bar-track{height:6px;background:rgba(255,255,255,.08);border-radius:10px;overflow:hidden;margin-top:14px;}
+.bar-fill{height:100%;border-radius:10px;transition:width .8s cubic-bezier(.34,1.56,.64,1),background .5s;}
+
+.tx-list{display:flex;flex-direction:column;gap:9px;}
+.tx-item{display:flex;align-items:center;padding:13px 15px;background:rgba(255,255,255,.025);border:1px solid var(--border);border-radius:11px;gap:12px;transition:all .2s;animation:fadeUp .3s ease;}
+.tx-item:hover{border-color:rgba(255,255,255,.1);transform:translateX(4px);background:rgba(255,255,255,.045);}
+.tx-icon{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0;}
+.tx-info{flex:1;min-width:0;}
+.tx-desc{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tx-cat{font-size:11px;color:var(--muted);margin-top:2px;}
+.tx-meta{text-align:right;flex-shrink:0;}
+.tx-amount{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;}
+.tx-del{width:28px;height:28px;border-radius:8px;background:transparent;border:1px solid transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--muted);transition:all .2s;opacity:0;flex-shrink:0;}
+.tx-item:hover .tx-del{opacity:1;}
+.tx-del:hover{background:rgba(247,37,133,.15);border-color:rgba(247,37,133,.3);color:var(--accent3);}
+
+.type-toggle{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:18px;}
+.type-btn{padding:11px;border-radius:11px;border:2px solid var(--border);background:transparent;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:7px;}
+.type-btn.ae{border-color:rgba(247,37,133,.5);background:rgba(247,37,133,.1);color:var(--accent3);}
+.type-btn.ai{border-color:rgba(6,214,160,.5);background:rgba(6,214,160,.1);color:var(--accent2);}
+.cat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-bottom:18px;}
+.cat-pill{padding:9px 7px;border-radius:10px;border:1px solid var(--border);background:rgba(255,255,255,.025);cursor:pointer;text-align:center;font-size:11px;font-weight:500;color:var(--muted);transition:all .15s;}
+.cat-pill:hover{border-color:rgba(255,255,255,.14);color:var(--text);}
+.cat-pill.sel{border-color:rgba(124,58,237,.5);background:rgba(124,58,237,.15);color:#c4b5fd;}
+.cat-emoji{font-size:17px;display:block;margin-bottom:3px;}
+.form-alert{padding:11px 13px;border-radius:10px;font-size:13px;margin-bottom:12px;}
+.form-alert.error{background:rgba(247,37,133,.1);border:1px solid rgba(247,37,133,.3);color:#fb7185;}
+.form-alert.success{background:rgba(6,214,160,.1);border:1px solid rgba(6,214,160,.3);color:#34d399;}
+.form-alert.warn{background:rgba(251,133,0,.1);border:1px solid rgba(251,133,0,.3);color:#fdba74;}
+
+.stitle{font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;}
+.badge{display:inline-block;padding:3px 9px;border-radius:100px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px;}
+.badge-p{background:rgba(124,58,237,.2);color:#a78bfa;}
+.badge-g{background:rgba(6,214,160,.2);color:#34d399;}
+.badge-r{background:rgba(247,37,133,.2);color:#fb7185;}
+.badge-o{background:rgba(251,133,0,.2);color:#fdba74;}
+
+.chart-wrap{position:relative;height:210px;}
+
+.goal-card{background:rgba(15,15,26,.82);border:1px solid var(--border);border-radius:var(--radius);padding:18px;transition:all .2s;}
+.goal-card:hover{border-color:rgba(255,255,255,.13);transform:translateY(-2px);}
+.goal-name{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:3px;}
+.goal-target{font-size:12px;color:var(--muted);margin-bottom:12px;}
+.goal-prog{height:7px;background:rgba(255,255,255,.07);border-radius:10px;overflow:hidden;margin-bottom:7px;}
+.goal-fill{height:100%;border-radius:10px;background:linear-gradient(90deg,#7c3aed,#06d6a0);transition:width 1s cubic-bezier(.34,1.56,.64,1);}
+
+.stsect{margin-bottom:26px;}
+.sttitle{font-family:'Syne',sans-serif;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:13px;padding-bottom:7px;border-bottom:1px solid var(--border);}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.76);backdrop-filter:blur(6px);z-index:500;display:none;align-items:center;justify-content:center;padding:20px;}
+.modal-overlay.show{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:26px;width:100%;max-width:460px;animation:fadeUp .25s ease;max-height:90vh;overflow-y:auto;}
+.modal-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.modal-title{font-family:'Syne',sans-serif;font-size:17px;font-weight:700;}
+.close-btn{width:30px;height:30px;border-radius:8px;border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:17px;transition:all .2s;}
+.close-btn:hover{background:rgba(255,255,255,.05);color:var(--text);}
+
+.toast{position:fixed;bottom:26px;right:26px;background:rgba(20,20,32,.96);backdrop-filter:blur(12px);border:1px solid var(--border);border-radius:13px;padding:13px 18px;font-size:13px;box-shadow:0 10px 40px rgba(0,0,0,.6);z-index:9999;transform:translateY(100px);opacity:0;transition:all .3s cubic-bezier(.34,1.56,.64,1);display:flex;align-items:center;gap:9px;max-width:320px;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.ts{border-color:rgba(6,214,160,.4);} .toast.te{border-color:rgba(247,37,133,.4);} .toast.tw{border-color:rgba(251,133,0,.4);}
+
+.spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.15);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;display:inline-block;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+.empty{text-align:center;padding:44px 20px;color:var(--muted);}
+.empty-icon{font-size:36px;margin-bottom:10px;}
+.empty-title{font-family:'Syne',sans-serif;font-size:15px;color:var(--text);margin-bottom:5px;}
+
+::-webkit-scrollbar{width:5px;} ::-webkit-scrollbar-track{background:transparent;} ::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:10px;}
+
+.chat-container{display:flex;flex-direction:column;height:70vh;background:rgba(15,15,26,.82);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;}
+.chat-messages{flex:1;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:14px;}
+.msg{display:flex;gap:12px;animation:fadeUp .25s ease;}
+.msg.user{flex-direction:row-reverse;}
+.msg-bubble{max-width:78%;padding:14px 18px;border-radius:16px;font-size:14px;line-height:1.6;}
+.msg.ai .msg-bubble{background:rgba(124,58,237,.18);border:1px solid rgba(124,58,237,.25);border-radius:16px 16px 16px 4px;}
+.msg.user .msg-bubble{background:linear-gradient(135deg,#7c3aed,#9333ea);border-radius:16px 16px 4px 16px;color:#fff;}
+.msg-time{font-size:11px;color:var(--muted);margin-top:4px;}
+.chat-input-area{padding:18px 22px;border-top:1px solid var(--border);display:flex;gap:12px;background:rgba(255,255,255,.02);}
+.chat-input{flex:1;background:rgba(255,255,255,.05);border:1px solid var(--border);border-radius:12px;padding:14px 18px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:14px;outline:none;resize:none;}
+.chat-input:focus{border-color:rgba(124,58,237,.5);}
+.chat-send{width:48px;height:48px;background:linear-gradient(135deg,#7c3aed,#9333ea);border:none;border-radius:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;}
+.chat-send:hover{transform:scale(1.05);}
+.chat-suggestions{display:flex;gap:8px;flex-wrap:wrap;padding:12px 22px;border-top:1px solid var(--border);background:rgba(255,255,255,.01);}
+.chat-sug{padding:8px 14px;border-radius:20px;border:1px solid rgba(124,58,237,.3);background:rgba(124,58,237,.1);color:#c4b5fd;font-size:12px;cursor:pointer;transition:all .15s;}
+.chat-sug:hover{background:rgba(124,58,237,.25);}
+.typing-indicator{display:flex;gap:5px;padding:14px 18px;background:rgba(124,58,237,.15);border:1px solid rgba(124,58,237,.2);border-radius:16px;width:fit-content;}
+.typing-dot{width:8px;height:8px;border-radius:50%;background:#a78bfa;animation:typingPulse 1.2s ease-in-out infinite;}
+.typing-dot:nth-child(2){animation-delay:.2s;}
+.typing-dot:nth-child(3){animation-delay:.4s;}
+
+.split-group-card{background:rgba(15,15,26,.82);border:1px solid var(--border);border-radius:var(--radius);padding:18px;transition:all .2s;cursor:pointer;}
+.split-group-card:hover{border-color:rgba(124,58,237,.4);transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.4);}
+.sg-name{font-family:'Syne',sans-serif;font-size:15px;font-weight:700;margin-bottom:6px;}
+.sg-meta{font-size:12px;color:var(--muted);}
+.sg-members{display:flex;gap:-6px;margin-top:10px;}
+.member-avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#f72585);border:2px solid var(--surface);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;margin-left:-6px;}
+.member-avatar:first-child{margin-left:0;}
+.settle-card{padding:14px 16px;background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:11px;display:flex;align-items:center;gap:12px;}
+.settle-from{font-weight:600;color:#fb7185;}
+.settle-to{font-weight:600;color:#34d399;}
+.settle-amount{font-family:'Syne',sans-serif;font-weight:700;color:#a78bfa;margin-left:auto;}
+.member-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);}
+.member-row:last-child{border-bottom:none;}
+
+.split-exp-item{display:flex;align-items:center;padding:11px 13px;background:rgba(255,255,255,.025);border:1px solid var(--border);border-radius:10px;gap:11px;animation:fadeUp .3s ease;}
+.split-exp-item:hover{background:rgba(255,255,255,.04);}
+
+.check-group{display:flex;flex-direction:column;gap:7px;max-height:160px;overflow-y:auto;}
+.check-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:9px;border:1px solid var(--border);cursor:pointer;transition:all .15s;}
+.check-item:hover{border-color:rgba(124,58,237,.4);}
+.check-item input[type=checkbox]{width:15px;height:15px;accent-color:#7c3aed;flex-shrink:0;}
+.check-item label{cursor:pointer;font-size:13px;margin:0;}
+
+.sim-result{padding:20px;border-radius:14px;background:rgba(255,255,255,0.03);border:1px solid var(--border);margin-top:20px;display:none;}
+.sim-val{font-family:'Syne',sans-serif;font-size:24px;font-weight:800;margin-top:5px;margin-bottom:15px;}
+.sim-alert{padding:12px 16px;border-radius:10px;font-size:13px;font-weight:600;margin-top:10px;}
+
+.ins-card{background:rgba(124,58,237,0.1);border:1px solid rgba(124,58,237,0.3);border-radius:var(--radius);padding:22px;margin-bottom:20px;}
+.ins-title{font-size:12px;text-transform:uppercase;letter-spacing:1.5px;color:#c4b5fd;margin-bottom:8px;}
+.ins-val{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;color:#fff;}
+.ins-sub{font-size:13px;color:var(--muted);margin-top:8px;}
+
+@media(max-width:900px){
+  .sidebar{width:200px;} .main{margin-left:200px;} .content{padding:22px;}
+  .g4{grid-template-columns:repeat(2,1fr);}
+}
+</style>
+</head>
+<body>
+<div class="bg-blobs"><div class="blob blob1"></div><div class="blob blob2"></div><div class="blob blob3"></div></div>
+
+<div id="authWrapper">
+  <div class="auth-card" id="signinCard">
+    <div class="auth-logo-mark">BudgetIQ</div>
+    <div class="auth-logo-sub">Smart Budget Tracker</div>
+    <div class="auth-title">Welcome back 👋</div>
+    <div class="auth-sub">Sign in to your account</div>
+    <div id="signinAlert" class="auth-alert" style="display:none"></div>
+    <div class="fg"><label>Email</label><input type="email" id="siEmail" placeholder="you@example.com"/></div>
+    <div class="fg"><label>Password</label><input type="password" id="siPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doSignin()"/></div>
+    <button class="btn btn-primary btn-full" onclick="doSignin()" id="siBtn">Sign In</button>
+    <div class="auth-switch">No account? <a onclick="showAuth('signup')">Create one free</a></div>
+  </div>
+  <div class="auth-card" id="signupCard" style="display:none">
+    <div class="auth-logo-mark">BudgetIQ</div>
+    <div class="auth-logo-sub">Smart Budget Tracker</div>
+    <div class="auth-title">Create account ✨</div>
+    <div class="auth-sub">Join and take control of your finances</div>
+    <div id="suAlert" class="auth-alert" style="display:none"></div>
+    <div class="fg"><label>Full Name</label><input type="text" id="suName" placeholder="Madhav"/></div>
+    <div class="fg"><label>Email</label><input type="email" id="suEmail" placeholder="you@example.com"/></div>
+    <div class="fg"><label>Password</label><input type="password" id="suPass" placeholder="Min 6 characters"/><div class="input-hint">At least 6 characters</div></div>
+    <div class="fg-row">
+      <div class="fg"><label>Starting Balance (₹)</label><input type="number" id="suBal" value="10000"/></div>
+      <div class="fg"><label>Min Safety (₹)</label><input type="number" id="suMin" value="1000"/><div class="input-hint">Alert threshold</div></div>
+    </div>
+    <button class="btn btn-primary btn-full" onclick="doSignup()" id="suBtn">Create Account</button>
+    <div class="auth-switch">Already have an account? <a onclick="showAuth('signin')">Sign in</a></div>
+  </div>
+</div>
+
+<div id="appWrapper">
+  <aside class="sidebar">
+    <div class="logo"><div class="logo-mark">BudgetIQ</div><div class="logo-sub">Smart Tracker</div></div>
+    <nav class="nav">
+      <div class="nav-section-label">Main</div>
+      <div class="nav-item active" onclick="navigate('dashboard')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>Dashboard</div>
+      <div class="nav-item" onclick="navigate('transactions')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12h18M3 6h18M3 18h18"/></svg>Transactions</div>
+      <div class="nav-item" onclick="navigate('add')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>Add Record</div>
+      <div class="nav-item" onclick="navigate('analytics')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 20h18M7 10l4 4 3-3 5 5M7 10V7m4 7V9m3-2v-2m5 8V5"/></svg>Analytics</div>
+      <div class="nav-item" onclick="navigate('goals')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>Goals</div>
+      
+      <div class="nav-section-label">Intelligence</div>
+      <div class="nav-item" onclick="navigate('insights')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 22l10-10 4 4 6-6"/><path d="M16 10h6v6"/></svg>Insights</div>
+      <div class="nav-item" onclick="navigate('simulator')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>Simulator</div>
+      <div class="nav-item" onclick="navigate('chat')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>AI Advisor</div>
+
+      <div class="nav-section-label">Features</div>
+      <div class="nav-item" onclick="navigate('split')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Split Expense</div>
+      <div class="nav-item" onclick="navigate('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 1v3m0 16v3M4.2 4.2l2.1 2.1m11.3 11.3 2.1 2.1M1 12h3m16 0h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>Settings</div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-chip">
+        <div class="avatar" id="avatarText">MD</div>
+        <div style="min-width:0"><div class="user-name" id="sidebarName">Loading…</div><div class="user-balance" id="sidebarBalance">₹0</div></div>
+      </div>
+      <button class="btn btn-outline btn-full btn-sm" onclick="doLogout()"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>Sign Out</button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div id="alertBanner">
+      <span class="banner-icon">🚨</span>
+      <span class="banner-text" id="bannerText">Balance below minimum.</span>
+      <button class="banner-close" onclick="document.getElementById('alertBanner').classList.remove('visible')">✕</button>
+    </div>
+    <div class="content">
+
+      <div class="page active" id="page-dashboard">
+        <div class="ph"><div><div class="pt">Dashboard</div><div class="ps" id="greetText">Your financial overview</div></div></div>
+        <div class="balance-card">
+          <div class="balance-lbl">Current Balance</div>
+          <div class="balance-amt" id="mainBalance">₹0</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:3px">
+            <div style="font-size:12px;color:rgba(255,255,255,.35)" id="minBalHint">Safety floor: ₹1,000</div>
+            <div id="balStatus" style="font-size:12px"></div>
+          </div>
+          <div class="bar-track"><div class="bar-fill" id="balFill" style="width:80%"></div></div>
+        </div>
+        <div class="g4">
+          <div class="sc" style="--glow:rgba(6,214,160,.15)"><div class="sl">Total Income</div><div class="sv pos" id="dashIncome">₹0</div><div class="sc2 pos">↑ All time</div></div>
+          <div class="sc" style="--glow:rgba(247,37,133,.15)"><div class="sl">Total Spent</div><div class="sv neg" id="dashExpense">₹0</div><div class="sc2 neg">↓ All time</div></div>
+          <div class="sc" style="--glow:rgba(251,133,0,.15)"><div class="sl">Transactions</div><div class="sv warn-txt" id="dashTxCount">0</div><div class="sc2" style="color:var(--muted)">Total records</div></div>
+          <div class="sc" style="--glow:rgba(124,58,237,.15)"><div class="sl">Active Goals</div><div class="sv" style="color:#a78bfa" id="dashGoalCount">0</div><div class="sc2" style="color:var(--muted)">In progress</div></div>
+        </div>
+        <div class="g2">
+          <div class="card"><div class="stitle">Weekly Spending <span class="badge badge-p">7 days</span></div><div class="chart-wrap"><canvas id="weeklyChart"></canvas></div></div>
+          <div class="card"><div class="stitle">Recent Transactions <span class="badge badge-p" style="cursor:pointer" onclick="navigate('transactions')">All →</span></div><div class="tx-list" id="recentTxList"><div class="empty"><div class="empty-icon">📭</div><div class="empty-title">No transactions</div></div></div></div>
+        </div>
+      </div>
+
+      <div class="page" id="page-transactions">
+        <div class="ph"><div><div class="pt">Transactions</div><div class="ps">All your income & expense records</div></div></div>
+        <div class="card" style="margin-bottom:14px"><div style="display:flex;gap:11px;flex-wrap:wrap">
+          <select id="filterType" onchange="renderTransactions()" style="width:auto;flex:1"><option value="">All Types</option><option value="expense">Expenses</option><option value="income">Income</option></select>
+          <select id="filterCat" onchange="renderTransactions()" style="width:auto;flex:1"><option value="">All Categories</option></select>
+        </div></div>
+        <div class="card"><div class="tx-list" id="allTxList"><div class="empty"><div class="empty-icon">📭</div><div class="empty-title">No transactions</div></div></div></div>
+      </div>
+
+      <div class="page" id="page-add">
+        <div class="ph"><div><div class="pt">Add Record</div><div class="ps">Log income or expense</div></div></div>
+        <div style="max-width:500px">
+          <div class="card">
+            <div id="addAlert" class="form-alert" style="display:none"></div>
+            <div class="type-toggle">
+              <button class="type-btn ae" id="btnExp" onclick="setType('expense')">📤 Expense</button>
+              <button class="type-btn" id="btnInc" onclick="setType('income')">📥 Income</button>
+            </div>
+            <div class="fg"><label>Amount (₹)</label><input type="number" id="inAmt" placeholder="0.00" min="1"/></div>
+            <div class="fg"><label>Description</label><input type="text" id="inDesc" placeholder="What was this for?"/></div>
+            <div class="fg"><label>Category</label><div class="cat-grid" id="catGrid"></div></div>
+            <button class="btn btn-primary btn-full" onclick="submitRecord()" id="submitBtn">Add Record</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="page" id="page-analytics">
+        <div class="ph"><div><div class="pt">Analytics</div><div class="ps">Understand your spending patterns</div></div></div>
+        <div class="g3">
+          <div class="card"><div class="stitle">By Category</div><div class="chart-wrap" style="height:190px"><canvas id="catChart"></canvas></div></div>
+          <div class="card" style="grid-column:span 2"><div class="stitle">Monthly Trend</div><div class="chart-wrap" style="height:190px"><canvas id="monthlyChart"></canvas></div></div>
+        </div>
+        <div class="card"><div class="stitle">Category Breakdown</div><div id="catBreakdown" style="display:flex;flex-direction:column;gap:11px"></div></div>
+      </div>
+
+      <div class="page" id="page-goals">
+        <div class="ph"><div><div class="pt">Goals</div><div class="ps">Track your saving targets</div></div><button class="btn btn-primary" onclick="openGoalModal()">+ New Goal</button></div>
+        <div class="g3" id="goalsList"><div style="grid-column:span 3" class="empty"><div class="empty-icon">🎯</div><div class="empty-title">No goals yet</div><div>Click "+ New Goal" to start</div></div></div>
+      </div>
+
+      <div class="page" id="page-insights">
+        <div class="ph"><div><div class="pt">AI Insights</div><div class="ps">Future predictions and behavior analysis</div></div></div>
+        <div id="insightsContent"></div>
+      </div>
+
+      <div class="page" id="page-simulator">
+        <div class="ph"><div><div class="pt">What-If Simulator</div><div class="ps">Test decisions before spending</div></div></div>
+        <div style="max-width:500px">
+          <div class="card">
+            <div class="fg"><label>What do you want to buy?</label><input type="text" id="simName" placeholder="e.g. New iPhone"/></div>
+            <div class="fg"><label>Estimated Cost (₹)</label><input type="number" id="simCost" placeholder="80000"/></div>
+            <button class="btn btn-primary btn-full" onclick="runSimulator()">Run Simulation</button>
+            <div id="simResult" class="sim-result"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="page" id="page-chat">
+        <div class="ph"><div><div class="pt">AI Advisor</div><div class="ps">Your personal financial assistant & trip planner</div></div></div>
+        <div class="chat-container">
+          <div class="chat-messages" id="chatMessages"></div>
+          <div class="chat-suggestions" id="chatSuggestions">
+            <div class="chat-sug" onclick="sendSug(this)">How much for a Goa trip by flight?</div>
+            <div class="chat-sug" onclick="sendSug(this)">Analyze my spending</div>
+            <div class="chat-sug" onclick="sendSug(this)">Budget tips for students</div>
+            <div class="chat-sug" onclick="sendSug(this)">Trip to Manali by bus estimate</div>
+          </div>
+          <div class="chat-input-area">
+            <textarea class="chat-input" id="chatInput" placeholder="Ask for financial advice or trip estimates…" rows="1" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendChat();}"></textarea>
+            <button class="chat-send" onclick="sendChat()"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="page" id="page-split">
+        <div class="ph"><div><div class="pt">Split Expense</div><div class="ps">Track shared expenses with friends & flatmates</div></div><button class="btn btn-primary" onclick="openCreateGroupModal()">+ New Group</button></div>
+        <div id="splitGroupsList"><div class="empty"><div class="empty-icon">🏠</div><div class="empty-title">No groups yet</div><div>Create a group with your flatmates or friends</div></div></div>
+      </div>
+
+      <div class="page" id="page-settings">
+        <div class="ph"><div><div class="pt">Settings</div><div class="ps">Manage your account</div></div></div>
+        <div style="max-width:520px"><div class="card">
+          <div class="stsect"><div class="sttitle">Profile</div>
+            <div class="fg"><label>Name</label><input type="text" id="stName"/></div>
+            <div class="fg"><label>Email</label><input type="email" id="stEmail" disabled/></div>
+          </div>
+          <div class="stsect"><div class="sttitle">Balance & Safety</div>
+            <div class="fg-row">
+              <div class="fg"><label>Balance (₹)</label><input type="number" id="stBal"/></div>
+              <div class="fg"><label>Min Safety (₹)</label><input type="number" id="stMin"/><div class="input-hint">Alerts when below this</div></div>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="saveSettings()">Save Changes</button>
+        </div></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="goalModal">
+  <div class="modal"><div class="modal-hdr"><div class="modal-title">New Saving Goal</div><button class="close-btn" onclick="closeGoalModal()">✕</button></div>
+    <div class="fg"><label>Goal Name</label><input type="text" id="gName" placeholder="e.g. New Laptop"/></div>
+    <div class="fg"><label>Target Amount (₹)</label><input type="number" id="gTarget" placeholder="5000"/></div>
+    <div class="fg"><label>Deadline</label><input type="date" id="gDeadline"/></div>
+    <button class="btn btn-primary btn-full" onclick="createGoal()">Create Goal</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="createGroupModal">
+  <div class="modal"><div class="modal-hdr"><div class="modal-title">🏠 Create Split Group</div><button class="close-btn" onclick="document.getElementById('createGroupModal').classList.remove('show')">✕</button></div>
+    <div class="fg"><label>Group Name</label><input type="text" id="cgName" placeholder="Flat 4B, Hostel Room 12…"/></div>
+    <div class="fg"><label>Add Members (other than yourself)</label><div id="memberInputs"><div style="display:flex;gap:8px;margin-bottom:8px"><input type="text" placeholder="Member name" class="member-input" style="flex:1"/><button class="btn btn-outline btn-sm" onclick="addMemberInput()">+</button></div></div></div>
+    <button class="btn btn-primary btn-full" onclick="createGroup()">Create Group</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="groupDetailModal">
+  <div class="modal" style="max-width:560px"><div class="modal-hdr">
+    <div class="modal-title" id="gdTitle">Group</div>
+    <div style="display:flex;gap:8px"><button class="btn btn-sm badge-p" style="border:none;cursor:pointer" onclick="settleUp()">🧮 Settle Up</button><button class="close-btn" onclick="document.getElementById('groupDetailModal').classList.remove('show')">✕</button></div>
+  </div>
+  <div id="gdContent"></div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="settleModal">
+  <div class="modal"><div class="modal-hdr"><div class="modal-title">💸 Settlement Summary</div><button class="close-btn" onclick="document.getElementById('settleModal').classList.remove('show')">✕</button></div>
+    <div id="settleContent"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><span id="toastIcon">✅</span><span id="toastMsg">Done!</span></div>
+
+<script>
+const API='http://localhost:5000/api';
+const CATS={
+  expense:[{l:'Food',e:'🍔'},{l:'Transport',e:'🚗'},{l:'Shopping',e:'🛍️'},{l:'Health',e:'💊'},{l:'Education',e:'📚'},{l:'Bills',e:'⚡'},{l:'Entertainment',e:'🎬'},{l:'Snacks',e:'🍿'},{l:'Other',e:'📦'}],
+  income:[{l:'Salary',e:'💼'},{l:'Freelance',e:'💻'},{l:'Gift',e:'🎁'},{l:'Business',e:'🏢'},{l:'Investment',e:'📈'},{l:'Other',e:'💰'}]
+};
+const CCOL={Food:'#f72585',Transport:'#7209b7',Shopping:'#3a0ca3',Health:'#4cc9f0',Education:'#4361ee',Bills:'#fb8500',Entertainment:'#06d6a0',Snacks:'#f77f00',Other:'#adb5bd',Salary:'#06d6a0',Freelance:'#4361ee',Gift:'#f72585',Business:'#7c3aed',Investment:'#4cc9f0'};
+
+let S={user:null,expenses:[],goals:[],analytics:null,splitGroups:[],selType:'expense',selCat:'',charts:{},token:null,currentGroupId:null,currentPage:'dashboard'};
+let chatHistory=[];
+
+function getToken(){return localStorage.getItem('biq_token');}
+function saveToken(t){localStorage.setItem('biq_token',t);S.token=t;}
+function clearToken(){localStorage.removeItem('biq_token');S.token=null;}
+
+async function api(ep,method='GET',body=null,auth=true){
+  const h={'Content-Type':'application/json'};
+  if(auth)h['Authorization']=S.token||getToken();
+  const opts={method,headers:h};
+  if(body)opts.body=JSON.stringify(body);
+  const res=await fetch(API+ep,opts);
+  const data=await res.json();
+  if(!res.ok)throw new Error(data.error||'Request failed');
+  return data;
+}
+
+function toast(msg,type='s'){
+  const t=document.getElementById('toast');
+  const icons={s:'✅',e:'❌',w:'⚠️'};
+  t.className='toast t'+type;
+  document.getElementById('toastIcon').textContent=icons[type]||'✅';
+  document.getElementById('toastMsg').textContent=msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),3500);
+}
+
+function fmt(n){return'₹'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:0});}
+function fmtD(d){return new Date(d).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'2-digit'});}
+
+function updateBanner(){
+  const b=document.getElementById('alertBanner');
+  if(!S.user)return;
+  const diff=S.user.balance-S.user.minBalance;
+  if(diff<0){
+    const def=Math.abs(diff).toFixed(0);
+    document.getElementById('bannerText').innerHTML=
+      `<strong>⚠ Balance Alert:</strong> Your balance <strong>${fmt(S.user.balance)}</strong> is below the safety minimum <strong>${fmt(S.user.minBalance)}</strong>. Add <span class="banner-deficit">₹${def}</span> to restore safety.`;
+    b.classList.add('visible');
+    const mb=document.getElementById('mainBalance');
+    if(mb)mb.classList.add('danger');
+    const bs=document.getElementById('balStatus');
+    if(bs)bs.innerHTML='<span style="color:#f87171;font-weight:600">⚠ Below Minimum</span>';
+  }else{
+    b.classList.remove('visible');
+    const mb=document.getElementById('mainBalance');
+    if(mb)mb.classList.remove('danger');
+    const bs=document.getElementById('balStatus');
+    if(bs)bs.innerHTML='<span style="color:#34d399;font-weight:600">✓ Safe</span>';
+  }
+}
+
+function showAuth(t){
+  document.getElementById('signinCard').style.display=t==='signin'?'block':'none';
+  document.getElementById('signupCard').style.display=t==='signup'?'block':'none';
+}
+function setAA(card,msg,type='error'){
+  const el=document.getElementById(card+'Alert');
+  el.textContent=msg;el.className='auth-alert '+type;el.style.display='block';
+}
+async function doSignin(){
+  const email=document.getElementById('siEmail').value.trim();
+  const pass=document.getElementById('siPass').value;
+  if(!email||!pass)return setAA('signin','Please fill in all fields');
+  const btn=document.getElementById('siBtn');
+  btn.innerHTML='<div class="spinner"></div>';btn.disabled=true;
+  try{const d=await api('/auth/login','POST',{email,password:pass},false);saveToken(d.token);S.user=d.user;bootApp();}
+  catch(e){setAA('signin',e.message);}
+  finally{btn.innerHTML='Sign In';btn.disabled=false;}
+}
+async function doSignup(){
+  const name=document.getElementById('suName').value.trim();
+  const email=document.getElementById('suEmail').value.trim();
+  const pass=document.getElementById('suPass').value;
+  const bal=document.getElementById('suBal').value;
+  const min=document.getElementById('suMin').value;
+  if(!name||!email||!pass)return setAA('suAlert','Fill all required fields');
+  if(pass.length<6)return setAA('suAlert','Password must be 6+ characters');
+  const btn=document.getElementById('suBtn');
+  btn.innerHTML='<div class="spinner"></div>';btn.disabled=true;
+  try{const d=await api('/auth/signup','POST',{name,email,password:pass,balance:bal,minBalance:min},false);saveToken(d.token);S.user=d.user;bootApp();}
+  catch(e){document.getElementById('suAlert').textContent=e.message;document.getElementById('suAlert').className='auth-alert error';document.getElementById('suAlert').style.display='block';}
+  finally{btn.innerHTML='Create Account';btn.disabled=false;}
+}
+async function doLogout(){
+  try{await api('/auth/logout','POST');}catch(e){}
+  clearToken();
+  S={user:null,expenses:[],goals:[],analytics:null,splitGroups:[],selType:'expense',selCat:'',charts:{},token:null,currentGroupId:null,currentPage:'dashboard'};
+  Object.values(S.charts).forEach(c=>{try{c.destroy();}catch(e){}});
+  document.getElementById('appWrapper').style.display='none';
+  document.getElementById('authWrapper').style.display='flex';
+  showAuth('signin');
+}
+
+async function bootApp(){
+  document.getElementById('authWrapper').style.display='none';
+  document.getElementById('appWrapper').style.display='block';
+  await loadAll();
+  buildCatGrid();
+  navigate('dashboard');
+  initChat();
+}
+
+async function loadAll(){
+  try{
+    [S.expenses,S.goals,S.analytics,S.splitGroups]=await Promise.all([
+      api('/expenses'),api('/goals'),api('/analytics'),api('/split/groups')
+    ]);
+    S.user=await api('/user');
+    updateSidebar();updateBanner();
+  }catch(e){toast('Cannot connect to server!','e');}
+}
+
+function updateSidebar(){
+  const u=S.user;if(!u)return;
+  document.getElementById('sidebarName').textContent=u.name;
+  document.getElementById('sidebarBalance').textContent=fmt(u.balance);
+  document.getElementById('avatarText').textContent=u.name.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase();
+  const g=document.getElementById('greetText');
+  if(g)g.textContent=`Welcome back, ${u.name.split(' ')[0]}! 👋`;
+}
+
+function refreshCurrentPage(){
+  if(S.currentPage==='dashboard')renderDashboard();
+  if(S.currentPage==='transactions')renderTransactions();
+  if(S.currentPage==='analytics')renderAnalytics();
+  if(S.currentPage==='goals')renderGoals();
+  if(S.currentPage==='split')renderSplitGroups();
+  if(S.currentPage==='insights')renderInsights();
+  if(S.currentPage==='settings')loadSettings();
+}
+
+function navigate(pg){
+  S.currentPage=pg;
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+pg).classList.add('active');
+  const items = document.querySelectorAll('.nav-item');
+  const mapping = {'dashboard':0,'transactions':1,'add':2,'analytics':3,'goals':4,'insights':5,'simulator':6,'chat':7,'split':8,'settings':9};
+  if(items[mapping[pg]]) items[mapping[pg]].classList.add('active');
+  refreshCurrentPage();
+}
+
+function renderDashboard(){
+  if(!S.user||!S.analytics)return;
+  const u=S.user,a=S.analytics;
+  document.getElementById('mainBalance').textContent=fmt(u.balance);
+  document.getElementById('minBalHint').textContent=`Safety floor: ${fmt(u.minBalance)}`;
+  const pct=Math.min(100,Math.max(2,((u.balance-u.minBalance)/Math.max(u.balance,1))*100));
+  const f=document.getElementById('balFill');
+  f.style.width=pct+'%';
+  f.style.background=u.balance<u.minBalance?'linear-gradient(90deg,#f87171,#fb923c)':'linear-gradient(90deg,#7c3aed,#06d6a0)';
+  document.getElementById('dashIncome').textContent=fmt(a.totalIncome);
+  document.getElementById('dashExpense').textContent=fmt(a.totalExpense);
+  document.getElementById('dashTxCount').textContent=S.expenses.length;
+  document.getElementById('dashGoalCount').textContent=S.goals.length;
+  const rec=S.expenses.slice(0,5);
+  document.getElementById('recentTxList').innerHTML=rec.length?rec.map(txHTML).join(''):'<div class="empty"><div class="empty-icon">📭</div><div class="empty-title">No transactions yet</div></div>';
+  renderWeeklyChart(a.daily);
+  updateBanner();
+}
+
+function txHTML(tx){
+  const cat=(CATS[tx.type]||[]).find(c=>c.l===tx.category);
+  const e=cat?.e||'💸';
+  const col=tx.type==='income'?'var(--accent2)':'var(--accent3)';
+  const sign=tx.type==='income'?'+':'-';
+  return`<div class="tx-item">
+    <div class="tx-icon" style="background:${tx.type==='income'?'rgba(6,214,160,.12)':'rgba(247,37,133,.12)'}">${e}</div>
+    <div class="tx-info"><div class="tx-desc">${tx.description}</div><div class="tx-cat">${tx.category} · ${fmtD(tx.date)}</div></div>
+    <div class="tx-meta"><div class="tx-amount" style="color:${col}">${sign}${fmt(tx.amount)}</div><div style="margin-top:2px"><span class="badge ${tx.type==='income'?'badge-g':'badge-r'}">${tx.type}</span></div></div>
+    <button class="tx-del" onclick="deleteExpense('${tx.id}')"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>
+  </div>`;
+}
+
+function renderWeeklyChart(daily){
+  const ctx=document.getElementById('weeklyChart')?.getContext('2d');
+  if(!ctx)return;
+  if(S.charts.weekly){S.charts.weekly.destroy();}
+  const labels=Object.keys(daily).map(d=>{const[,m,day]=d.split('-');return`${day}/${m}`;});
+  const values=Object.values(daily);
+  S.charts.weekly=new Chart(ctx,{type:'bar',data:{labels,datasets:[{data:values,backgroundColor:values.map((_,i)=>i===values.length-1?'#7c3aed':'rgba(124,58,237,.3)'),borderRadius:7,borderSkipped:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#6b7280',font:{size:10}}},y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#6b7280',font:{size:10},callback:v=>'₹'+v}}}}});
+}
+
+function renderTransactions(){
+  const ft=document.getElementById('filterType').value;
+  const fc=document.getElementById('filterCat').value;
+  const cats=[...new Set(S.expenses.map(e=>e.category))];
+  const sel=document.getElementById('filterCat'),cur=sel.value;
+  sel.innerHTML='<option value="">All Categories</option>'+cats.map(c=>`<option value="${c}"${c===cur?' selected':''}>${c}</option>`).join('');
+  let fil=S.expenses;
+  if(ft)fil=fil.filter(e=>e.type===ft);
+  if(fc)fil=fil.filter(e=>e.category===fc);
+  document.getElementById('allTxList').innerHTML=fil.length?fil.map(txHTML).join(''):'<div class="empty"><div class="empty-icon">📭</div><div class="empty-title">No transactions found</div></div>';
+}
+
+function buildCatGrid(){renderCatGrid();}
+function setType(t){S.selType=t;S.selCat='';
+  document.getElementById('btnExp').className='type-btn'+(t==='expense'?' ae':'');
+  document.getElementById('btnInc').className='type-btn'+(t==='income'?' ai':'');
+  renderCatGrid();}
+function renderCatGrid(){
+  document.getElementById('catGrid').innerHTML=(CATS[S.selType]||[]).map(c=>`<div class="cat-pill${S.selCat===c.l?' sel':''}" onclick="selectCat('${c.l}')"><span class="cat-emoji">${c.e}</span>${c.l}</div>`).join('');
+}
+function selectCat(c){S.selCat=c;renderCatGrid();}
+function showFormAlert(msg,type='error'){
+  const el=document.getElementById('addAlert');
+  el.textContent=msg;el.className='form-alert '+type;el.style.display='block';
+  setTimeout(()=>{el.style.display='none';},5000);
+}
+
+async function submitRecord(){
+  const amount=document.getElementById('inAmt').value;
+  const desc=document.getElementById('inDesc').value.trim();
+  if(!amount||amount<=0)return showFormAlert('Enter a valid amount');
+  if(!desc)return showFormAlert('Enter a description');
+  if(!S.selCat)return showFormAlert('Select a category');
+  const btn=document.getElementById('submitBtn');
+  btn.innerHTML='<div class="spinner"></div> Adding…';btn.disabled=true;
+  try{
+    const r=await api('/expenses','POST',{amount,description:desc,category:S.selCat,type:S.selType});
+    document.getElementById('inAmt').value='';
+    document.getElementById('inDesc').value='';
+    S.selCat='';renderCatGrid();
+    await loadAll();refreshCurrentPage();
+    if(r.belowMinimum){
+      showFormAlert('✅ Added! ⚠️ '+r.warning,'warn');
+      toast('Balance below minimum! Add income.','w');
+    }else{
+      showFormAlert('Record added!','success');
+      toast('Record added! ✅','s');
+    }
+  }catch(e){
+    showFormAlert(e.message);toast(e.message,'e');
+  }finally{btn.innerHTML='Add Record';btn.disabled=false;}
+}
+
+async function deleteExpense(id){
+  if(!confirm('Delete this transaction? Balance will be restored.'))return;
+  try{const r=await api('/expenses/'+id,'DELETE');S.user=r.user;await loadAll();refreshCurrentPage();toast('Deleted & balance restored','s');}
+  catch(e){toast('Delete failed','e');}
+}
+
+function renderAnalytics(){
+  if(!S.analytics)return;const a=S.analytics;
+  const ctx1=document.getElementById('catChart')?.getContext('2d');
+  if(ctx1){
+    if(S.charts.cat)S.charts.cat.destroy();
+    const cl=Object.keys(a.byCategory),cv=Object.values(a.byCategory),cc=cl.map(l=>CCOL[l]||'#7c3aed');
+    S.charts.cat=new Chart(ctx1,{type:'doughnut',data:{labels:cl,datasets:[{data:cv,backgroundColor:cc,borderWidth:0,hoverOffset:7}]},options:{responsive:true,maintainAspectRatio:false,cutout:'70%',plugins:{legend:{position:'bottom',labels:{color:'#9ca3af',font:{size:10},padding:10,boxWidth:10}}}}});
+  }
+  const ctx2=document.getElementById('monthlyChart')?.getContext('2d');
+  if(ctx2){
+    if(S.charts.monthly)S.charts.monthly.destroy();
+    const months=Object.keys(a.monthly).sort();
+    S.charts.monthly=new Chart(ctx2,{type:'line',data:{labels:months.map(m=>{const[y,mo]=m.split('-');return['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][parseInt(mo)-1]+' '+y.slice(2);}),datasets:[{data:months.map(m=>a.monthly[m]),borderColor:'#7c3aed',backgroundColor:'rgba(124,58,237,.08)',borderWidth:2.5,fill:true,tension:.4,pointBackgroundColor:'#7c3aed',pointRadius:4,pointHoverRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:'#6b7280',font:{size:10}}},y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#6b7280',callback:v=>'₹'+v}}}}});
+  }
+  const cl=Object.keys(a.byCategory),cv=Object.values(a.byCategory),cc=cl.map(l=>CCOL[l]||'#7c3aed'),mx=Math.max(...cv,1);
+  document.getElementById('catBreakdown').innerHTML=cl.length?cl.map((l,i)=>`<div><div style="display:flex;justify-content:space-between;margin-bottom:5px;font-size:13px"><span>${CATS.expense.find(c=>c.l===l)?.e||'💰'} ${l}</span><span style="font-weight:600">${fmt(cv[i])}</span></div><div class="bar-track" style="height:7px"><div style="height:100%;border-radius:10px;width:${(cv[i]/mx*100).toFixed(1)}%;background:${cc[i]};transition:width 1s ease"></div></div></div>`).join(''):'<div class="empty"><div class="empty-icon">📊</div><div class="empty-title">No expense data yet</div></div>';
+}
+
+function openGoalModal(){document.getElementById('goalModal').classList.add('show');const d=new Date();d.setMonth(d.getMonth()+1);document.getElementById('gDeadline').value=d.toISOString().split('T')[0];}
+function closeGoalModal(){document.getElementById('goalModal').classList.remove('show');}
+function renderGoals(){
+  if(!S.goals.length){document.getElementById('goalsList').innerHTML='<div style="grid-column:span 3" class="empty"><div class="empty-icon">🎯</div><div class="empty-title">No goals yet</div></div>';return;}
+  document.getElementById('goalsList').innerHTML=S.goals.map(g=>{
+    const pct=Math.min(100,(g.savedAmount/g.targetAmount*100)).toFixed(0);
+    return`<div class="goal-card"><div class="goal-name">${g.name}</div><div class="goal-target">Target: ${fmt(g.targetAmount)} · Saved: ${fmt(g.savedAmount)}</div><div class="goal-prog"><div class="goal-fill" style="width:${pct}%"></div></div><div style="font-size:11px;color:var(--accent2);font-weight:600">${pct}%</div>${g.deadline?`<div style="font-size:11px;color:var(--muted);margin-top:5px">📅 ${new Date(g.deadline).toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric'})}</div>`:''}<div style="display:flex;gap:7px;margin-top:12px"><input type="number" placeholder="Add ₹" id="gs-${g.id}" style="flex:1;padding:7px 10px;font-size:12px"/><button class="btn btn-green btn-sm" onclick="updateGoal('${g.id}',${g.savedAmount})">Save</button><button class="btn btn-danger btn-sm" onclick="deleteGoal('${g.id}')">🗑</button></div></div>`;
+  }).join('');
+}
+async function createGoal(){
+  const name=document.getElementById('gName').value.trim();const target=document.getElementById('gTarget').value;const deadline=document.getElementById('gDeadline').value;
+  if(!name||!target)return toast('Fill all fields','e');
+  try{await api('/goals','POST',{name,targetAmount:target,deadline});await loadAll();refreshCurrentPage();closeGoalModal();toast('Goal created! 🎯','s');document.getElementById('gName').value='';document.getElementById('gTarget').value='';}
+  catch(e){toast(e.message,'e');}
+}
+async function updateGoal(id,cur){
+  const add=parseFloat(document.getElementById('gs-'+id).value);
+  if(!add||add<=0)return toast('Enter valid amount','e');
+  try{await api('/goals/'+id,'PUT',{savedAmount:cur+add});await loadAll();refreshCurrentPage();toast('Progress updated! 🚀','s');}
+  catch(e){toast(e.message,'e');}
+}
+async function deleteGoal(id){
+  if(!confirm('Delete this goal?'))return;
+  await api('/goals/'+id,'DELETE');await loadAll();refreshCurrentPage();toast('Goal deleted','s');
+}
+
+function renderInsights(){
+  const el=document.getElementById('insightsContent');
+  if(!S.expenses.length){
+    el.innerHTML='<div class="empty"><div class="empty-icon">🧠</div><div class="empty-title">Need more data</div><div>Add more expenses to see predictions and insights.</div></div>';
+    return;
+  }
+  const now=new Date();
+  const currentMonthExp=S.expenses.filter(e=>e.type==='expense'&&new Date(e.date).getMonth()===now.getMonth());
+  const totalMonthExp=currentMonthExp.reduce((s,e)=>s+e.amount,0);
+  const daysPassed=Math.max(now.getDate(),1);
+  const daysInMonth=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  const burnRate=totalMonthExp/daysPassed;
+  const predictedTotal=totalMonthExp+(burnRate*(daysInMonth-daysPassed));
+  const predictedBal=S.user.balance-(burnRate*(daysInMonth-daysPassed));
+
+  let weekendSp=0,weekdaySp=0;
+  S.expenses.filter(e=>e.type==='expense').forEach(e=>{
+    const day=new Date(e.date).getDay();
+    if(day===0||day===6)weekendSp+=e.amount;
+    else weekdaySp+=e.amount;
+  });
+
+  el.innerHTML=`
+    <div class="g2">
+      <div class="ins-card">
+        <div class="ins-title">End of Month Prediction</div>
+        <div class="ins-val">${fmt(predictedBal)}</div>
+        <div class="ins-sub">Estimated balance on the last day.</div>
+      </div>
+      <div class="ins-card">
+        <div class="ins-title">Monthly Run Rate</div>
+        <div class="ins-val">${fmt(predictedTotal)}</div>
+        <div class="ins-sub">Predicted total spend this month based on current habits.</div>
+      </div>
+      <div class="ins-card">
+        <div class="ins-title">Weekend vs Weekday</div>
+        <div style="margin-top:10px;font-size:14px">Weekend total: <strong>${fmt(weekendSp)}</strong></div>
+        <div style="margin-top:5px;font-size:14px">Weekday total: <strong>${fmt(weekdaySp)}</strong></div>
+        <div class="ins-sub" style="margin-top:15px;color:var(--accent2)">${weekendSp>weekdaySp?'You spend significantly more on weekends!':'Your weekday spending is higher.'}</div>
+      </div>
+      <div class="ins-card">
+        <div class="ins-title">Daily Burn Rate</div>
+        <div class="ins-val">${fmt(burnRate)}</div>
+        <div class="ins-sub">You spend this much on average every day.</div>
+      </div>
+    </div>
+  `;
+}
+
+function runSimulator(){
+  const name=document.getElementById('simName').value;
+  const cost=parseFloat(document.getElementById('simCost').value);
+  if(!cost)return toast('Enter a valid cost','e');
+  
+  const newBal=S.user.balance-cost;
+  const isDanger=newBal<S.user.minBalance;
+  let goalImpact='';
+
+  if(S.goals.length>0){
+    goalImpact=`Buying this will delay your "${S.goals[0].name}" goal significantly.`;
+  }else{
+    goalImpact="No goals active, but this will drain your funds.";
+  }
+
+  const res=document.getElementById('simResult');
+  res.style.display='block';
+  res.innerHTML=`
+    <div style="font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Simulation Result</div>
+    <div class="sim-val" style="color:${isDanger?'#f87171':'#34d399'}">${fmt(newBal)}</div>
+    <div style="font-size:14px;margin-bottom:10px">Predicted Balance after buying "${name||'this item'}"</div>
+    <div class="sim-alert" style="background:${isDanger?'rgba(247,37,133,0.1)':'rgba(6,214,160,0.1)'};color:${isDanger?'#fb7185':'#34d399'}">
+      ${isDanger?'🚨 DANGER: This purchase will push you below your safety minimum!':'✅ SAFE: You will remain above your safety minimum.'}
+    </div>
+    <div style="margin-top:12px;font-size:13px;color:var(--text)">${goalImpact}</div>
+  `;
+}
+
+function renderSplitGroups(){
+  const gl=document.getElementById('splitGroupsList');
+  if(!S.splitGroups.length){gl.innerHTML='<div class="empty"><div class="empty-icon">🏠</div><div class="empty-title">No groups yet</div><div>Create a group with your friends or flatmates</div></div>';return;}
+  gl.innerHTML=`<div class="g3">`+S.splitGroups.map(g=>{
+    const totalExp=g.expenses.reduce((s,e)=>s+e.amount,0);
+    return`<div class="split-group-card" onclick="openGroupDetail('${g.id}')">
+      <div class="sg-name">${g.name}</div>
+      <div class="sg-meta">${g.members.length} members · ${g.expenses.length} expenses · ${fmt(totalExp)} total</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px">
+        <div class="sg-members">${g.members.slice(0,5).map(m=>`<div class="member-avatar" title="${m.name}">${m.name.slice(0,1).toUpperCase()}</div>`).join('')}${g.members.length>5?`<div class="member-avatar">+${g.members.length-5}</div>`:''}</div>
+        <span class="badge badge-p">View →</span>
+      </div>
+    </div>`;
+  }).join('')+'</div>';
+}
+
+function addMemberInput(){
+  const c=document.getElementById('memberInputs');
+  const d=document.createElement('div');
+  d.style.cssText='display:flex;gap:8px;margin-bottom:8px';
+  d.innerHTML=`<input type="text" placeholder="Member name" class="member-input" style="flex:1"/><button class="btn btn-danger btn-sm" onclick="this.parentElement.remove()">✕</button>`;
+  c.appendChild(d);
+}
+
+function openCreateGroupModal(){
+  document.getElementById('createGroupModal').classList.add('show');
+  document.getElementById('cgName').value='';
+  document.getElementById('memberInputs').innerHTML='<div style="display:flex;gap:8px;margin-bottom:8px"><input type="text" placeholder="Member name" class="member-input" style="flex:1"/><button class="btn btn-outline btn-sm" onclick="addMemberInput()">+</button></div>';
+}
+
+async function createGroup(){
+  const name=document.getElementById('cgName').value.trim();
+  const inputs=[...document.querySelectorAll('.member-input')].map(i=>i.value.trim()).filter(Boolean);
+  if(!name)return toast('Enter group name','e');
+  if(!inputs.length)return toast('Add at least one other member','e');
+  try{
+    const g=await api('/split/groups','POST',{name,members:inputs.map(n=>({name:n}))});
+    await loadAll();refreshCurrentPage();
+    document.getElementById('createGroupModal').classList.remove('show');
+    toast('Group created! 🏠','s');
+    openGroupDetail(g.id);
+  }catch(e){toast(e.message,'e');}
+}
+
+async function openGroupDetail(groupId){
+  S.currentGroupId=groupId;
+  const g=await api('/split/groups/'+groupId);
+  document.getElementById('gdTitle').textContent='🏠 '+g.name;
+  document.getElementById('gdContent').innerHTML=renderGroupDetail(g);
+  document.getElementById('groupDetailModal').classList.add('show');
+}
+
+function renderGroupDetail(g){
+  const totalExp=g.expenses.reduce((s,e)=>s+e.amount,0);
+  return`
+    <div style="margin-bottom:16px">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+        ${g.members.map(m=>`<div style="display:flex;align-items:center;gap:7px;padding:7px 12px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:9px;font-size:12px"><div class="member-avatar" style="width:24px;height:24px;font-size:10px;margin:0">${m.name[0].toUpperCase()}</div>${m.name}${m.isRegistered?'<span class="badge badge-g">You</span>':''}</div>`).join('')}
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="openAddSplitExpense('${g.id}')">+ Add Expense</button>
+      <button class="btn btn-outline btn-sm" style="margin-left:8px" onclick="deleteGroup('${g.id}')">🗑 Delete Group</button>
+    </div>
+    <div style="margin-bottom:6px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:1px">Expenses (${fmt(totalExp)} total)</div>
+    <div style="display:flex;flex-direction:column;gap:7px">
+      ${g.expenses.length?g.expenses.map(e=>{
+        const payer=g.members.find(m=>m.id===e.paidByMemberId);
+        const splitNames=e.splitAmong.map(id=>g.members.find(m=>m.id===id)?.name||'?');
+        return`<div class="split-exp-item">
+          <div style="flex:1">
+            <div style="font-size:13px;font-weight:500">${e.description}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px">Paid by <span style="color:#a78bfa">${payer?.name||'?'}</span> · Split among: ${splitNames.join(', ')}</div>
+            <div style="font-size:10px;color:var(--muted);margin-top:1px">${fmtD(e.date)}</div>
+          </div>
+          <div style="font-family:'Syne',sans-serif;font-size:15px;font-weight:700;color:var(--accent2)">${fmt(e.amount)}</div>
+          <button class="tx-del" style="opacity:1" onclick="deleteSplitExpense('${g.id}','${e.id}')"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg></button>
+        </div>`;
+      }).join(''):'<div class="empty" style="padding:24px"><div class="empty-icon">💸</div><div class="empty-title">No expenses yet</div></div>'}
+    </div>`;
+}
+
+function openAddSplitExpense(groupId){
+  const g=S.splitGroups.find(x=>x.id===groupId)||{};
+  let modal=document.getElementById('addSplitModal');
+  if(!modal){
+    modal=document.createElement('div');modal.id='addSplitModal';modal.className='modal-overlay';
+    modal.innerHTML=`<div class="modal"><div class="modal-hdr"><div class="modal-title">💸 Add Group Expense</div><button class="close-btn" onclick="document.getElementById('addSplitModal').classList.remove('show')">✕</button></div><div id="addSplitForm"></div></div>`;
+    document.body.appendChild(modal);
+  }
+  api('/split/groups/'+groupId).then(freshG=>{
+    S.splitGroups=S.splitGroups.map(x=>x.id===groupId?freshG:x);
+    document.getElementById('addSplitForm').innerHTML=`
+      <div class="fg"><label>Description</label><input type="text" id="spDesc" placeholder="Groceries, Electricity bill…"/></div>
+      <div class="fg"><label>Total Amount (₹)</label><input type="number" id="spAmt" placeholder="500"/></div>
+      <div class="fg"><label>Paid By</label><select id="spPayer">${freshG.members.map(m=>`<option value="${m.id}">${m.name}</option>`).join('')}</select></div>
+      <div class="fg"><label>Split Among (select all that apply)</label><div class="check-group">${freshG.members.map(m=>`<div class="check-item"><input type="checkbox" id="sp-${m.id}" value="${m.id}" checked><label for="sp-${m.id}">${m.name}</label></div>`).join('')}</div></div>
+      <button class="btn btn-primary btn-full" onclick="submitSplitExpense('${groupId}')">Add Expense</button>`;
+  });
+  modal.classList.add('show');
+}
+
+async function submitSplitExpense(groupId){
+  const desc=document.getElementById('spDesc').value.trim();
+  const amount=document.getElementById('spAmt').value;
+  const paidByMemberId=document.getElementById('spPayer').value;
+  const splitAmong=[...document.querySelectorAll('[id^="sp-"]:checked')].map(c=>c.value);
+  if(!desc||!amount)return toast('Fill all fields','e');
+  if(!splitAmong.length)return toast('Select at least one person to split among','e');
+  try{
+    const r=await api('/split/groups/'+groupId+'/expenses','POST',{description:desc,amount,paidByMemberId,splitAmong});
+    S.splitGroups=S.splitGroups.map(x=>x.id===groupId?r.group:x);
+    document.getElementById('addSplitModal').classList.remove('show');
+    await openGroupDetail(groupId);
+    toast('Expense added!','s');
+  }catch(e){toast(e.message,'e');}
+}
+
+async function deleteSplitExpense(groupId,expId){
+  if(!confirm('Remove this expense?'))return;
+  try{const r=await api('/split/groups/'+groupId+'/expenses/'+expId,'DELETE');S.splitGroups=S.splitGroups.map(x=>x.id===groupId?r.group:x);await openGroupDetail(groupId);toast('Removed','s');}
+  catch(e){toast(e.message,'e');}
+}
+
+async function deleteGroup(groupId){
+  if(!confirm('Delete this group and all its expenses?'))return;
+  try{await api('/split/groups/'+groupId,'DELETE');await loadAll();refreshCurrentPage();document.getElementById('groupDetailModal').classList.remove('show');toast('Group deleted','s');}
+  catch(e){toast(e.message,'e');}
+}
+
+async function settleUp(){
+  if(!S.currentGroupId)return;
+  try{
+    const r=await api('/split/groups/'+S.currentGroupId+'/settle');
+    const g=S.splitGroups.find(x=>x.id===S.currentGroupId)||{members:[]};
+    const sc=document.getElementById('settleContent');
+    sc.innerHTML=`
+      <div style="margin-bottom:16px">
+        <div style="font-size:13px;color:var(--muted);margin-bottom:12px">Total group spend: <strong style="color:var(--text)">${fmt(r.totalExpenses)}</strong></div>
+        <div style="margin-bottom:12px;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)">Each person's balance</div>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px">
+          ${r.memberBalances.map(m=>`<div class="member-row">
+            <div style="display:flex;align-items:center;gap:9px"><div class="member-avatar" style="width:28px;height:28px;font-size:11px;margin:0">${m.name[0].toUpperCase()}</div><div><div style="font-size:13px;font-weight:500">${m.name}</div><div style="font-size:11px;color:var(--muted)">Paid: ${fmt(m.totalPaid)} · Share: ${fmt(m.totalShare)}</div></div></div>
+            <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:14px;color:${m.netBalance>0?'#34d399':m.netBalance<0?'#fb7185':'#6b7280'}">${m.netBalance>0?'+':''  }${fmt(m.netBalance)}</div>
+          </div>`).join('')}
+        </div>
+        <div style="font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin-bottom:10px">Who pays whom</div>
+        ${r.settlements.length?`<div style="display:flex;flex-direction:column;gap:8px">${r.settlements.map(s=>`<div class="settle-card"><span class="settle-from">${s.fromName}</span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b7280" stroke-width="2"><path d="M5 12h14M12 5l7 7-7 7"/></svg><span class="settle-to">${s.toName}</span><span class="settle-amount">${fmt(s.amount)}</span></div>`).join('')}</div>`:
+        '<div class="empty" style="padding:20px"><div class="empty-icon">🎉</div><div class="empty-title">All settled up!</div><div>No payments needed</div></div>'}
+      </div>`;
+    document.getElementById('settleModal').classList.add('show');
+  }catch(e){toast(e.message,'e');}
+}
+
+function loadSettings(){if(!S.user)return;document.getElementById('stName').value=S.user.name;document.getElementById('stEmail').value=S.user.email;document.getElementById('stBal').value=S.user.balance;document.getElementById('stMin').value=S.user.minBalance;}
+async function saveSettings(){
+  const name=document.getElementById('stName').value.trim();
+  const balance=parseFloat(document.getElementById('stBal').value);
+  const minBalance=parseFloat(document.getElementById('stMin').value);
+  if(!name||isNaN(balance)||isNaN(minBalance))return toast('Fill all fields','e');
+  try{S.user=await api('/user','PUT',{name,balance,minBalance});await loadAll();toast('Settings saved! ✅','s');}
+  catch(e){toast(e.message,'e');}
+}
+
+function initChat(){
+  chatHistory=[];
+  const msgs=document.getElementById('chatMessages');
+  msgs.innerHTML='';
+  addAIMessage(`Hi ${S.user?.name?.split(' ')[0]||'there'}! 👋 I'm your BudgetIQ AI assistant. I can help you with:\n\n• 💡 Spending insights\n• ✈️ Trip estimations (Flight vs Car vs Train)\n• 📊 Budget strategy\n\nWhat would you like to know?`);
+}
+
+function addAIMessage(text){
+  const msgs=document.getElementById('chatMessages');
+  const div=document.createElement('div');div.className='msg ai';
+  div.innerHTML=`<div class="chat-avatar" style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#06d6a0);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">🤖</div><div><div class="msg-bubble">${text.replace(/\n/g,'<br/>')}</div><div class="msg-time">${new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</div></div>`;
+  msgs.appendChild(div);msgs.scrollTop=msgs.scrollHeight;
+}
+
+function addUserMessage(text){
+  const msgs=document.getElementById('chatMessages');
+  const div=document.createElement('div');div.className='msg user';
+  div.innerHTML=`<div><div class="msg-bubble">${text}</div><div class="msg-time" style="text-align:right">${new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'})}</div></div>`;
+  msgs.appendChild(div);msgs.scrollTop=msgs.scrollHeight;
+}
+
+function showTyping(){
+  const msgs=document.getElementById('chatMessages');
+  const div=document.createElement('div');div.className='msg ai';div.id='typingIndicator';
+  div.innerHTML=`<div class="chat-avatar" style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#7c3aed,#06d6a0);display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0">🤖</div><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+  msgs.appendChild(div);msgs.scrollTop=msgs.scrollHeight;
+}
+
+function removeTyping(){
+  document.getElementById('typingIndicator')?.remove();
+}
+
+function sendSug(el){
+  document.getElementById('chatInput').value=el.textContent;
+  sendChat();
+}
+
+async function sendChat(){
+  const inp=document.getElementById('chatInput');
+  const text=inp.value.trim();if(!text)return;
+  inp.value='';
+  addUserMessage(text);
+  showTyping();
+
+  const a=S.analytics||{};
+  const u=S.user||{};
+  
+  setTimeout(()=>{
+    removeTyping();
+    const reply=generateFallbackResponse(text,u,a);
+    chatHistory.push({role:'assistant',content:reply});
+    addAIMessage(reply);
+  }, 1200);
+}
+
+function generateFallbackResponse(text,u,a){
+  const t=text.toLowerCase();
+  
+  if(t.includes('trip') || t.includes('travel') || t.includes('goa') || t.includes('manali')){
+    let transport = "Flight: ₹10,000 | Train: ₹3,000 | Bus: ₹2,500 | Car (Fuel/Toll): ₹8,000";
+    if(t.includes('flight')) transport = "Flight Estimate: ₹10,000 - ₹15,000 (Round Trip)";
+    if(t.includes('train')) transport = "Train Estimate: ₹2,500 - ₹4,000 (Round Trip)";
+    if(t.includes('bus')) transport = "Bus Estimate: ₹1,500 - ₹3,000 (Round Trip)";
+    if(t.includes('car')) transport = "Car Estimate: ₹7,000 - ₹10,000 (Fuel + Tolls depending on distance)";
+    
+    return `Here is a rough financial estimate for your trip:\n\n🚙 Transport:\n${transport}\n\n🏨 Hotel Stay:\nBudget: ₹1,500/night\nStandard: ₹4,000/night\nLuxury: ₹10,000+/night\n\n🍔 Food & Dining:\nApprox ₹1,000 - ₹2,000 per day.\n\n🎟️ Activities/Miscellaneous:\nApprox ₹2,000 - ₹5,000 depending on excursions.\n\n💡 Tip: You currently have ₹${u.balance||0} in balance. Make sure this trip doesn't drop you below your safety minimum of ₹${u.minBalance||0}!`;
+  }
+
+  const bal=u.balance||0,min=u.minBalance||0;
+  const cats=Object.entries(a.byCategory||{}).sort((x,y)=>y[1]-x[1]);
+  const topCat=cats[0];
+
+  if(t.includes('save')||t.includes('saving')){
+    const tips=[];
+    if(topCat)tips.push(`• Your biggest expense is ${topCat[0]} (₹${topCat[1]}). Try to reduce it by 20%.`);
+    tips.push('• Follow the 50/30/20 rule: 50% needs, 30% wants, 20% savings.');
+    tips.push('• Set up auto-savings on payday before you spend.');
+    if(S.goals.length===0)tips.push('• Create a saving goal in the Goals tab to stay motivated!');
+    return `Here are personalized saving tips for you:\n\n${tips.join('\n')}`;
+  }
+  if(t.includes('analyz')||t.includes('spending')||t.includes('expense')){
+    if(!cats.length)return "You haven't recorded any expenses yet. Start adding them in the 'Add Record' tab!";
+    return `📊 Your spending breakdown:\n\n${cats.slice(0,4).map(([c,v])=>`• ${c}: ₹${v}`).join('\n')}\n\n${topCat?`💡 Tip: ${topCat[0]} is your biggest category. Look for ways to cut it down.`:''}`;
+  }
+  if(t.includes('student')){
+    return `Budget tips for students:\n\n• 🍔 Cook at home 5 days/week — saves ₹2,000-3,000/month\n• 🚌 Use public transport over autos/cabs\n• 📱 Share subscriptions with friends\n• 📚 Use library resources\n• 🛍️ Wait 24 hours before any non-essential purchase`;
+  }
+  
+  return `I can help you with:\n\n• ✈️ Trip Estimations (e.g. "Cost for a trip to Goa by flight")\n• 💰 Saving strategies\n• 📊 Spending analysis\n\nTry asking for a trip estimate!`;
+}
+
+(async function init(){
+  const token=getToken();
+  if(token){
+    S.token=token;
+    try{S.user=await api('/user');bootApp();}
+    catch(e){clearToken();document.getElementById('authWrapper').style.display='flex';}
+  }else{document.getElementById('authWrapper').style.display='flex';}
+})();
+</script>
+</body>
+</html>
